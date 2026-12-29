@@ -1,0 +1,12 @@
+[project]
+name = "mossimage-composition"
+version = "0.3.0"
+description = "Unified native MOSS-Image composition editor and spatial conditioning for ComfyUI"
+requires-python = ">=3.10"
+readme = "README.md"
+license = {file = "LICENSE"}
+dependencies = []
+
+[tool.comfy]
+DisplayName = "MOSS Image Composition"
+includes = ["web", "workflows", "examples", "LICENSE-regional-lora", "LICENSE-snapref", "NOTICE.md", "snapref_core"]

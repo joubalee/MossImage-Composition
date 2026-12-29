@@ -1,0 +1,760 @@
+{
+  "id": "012311e9-f9e1-4f7d-9a0e-aa75a7c47320",
+  "revision": 0,
+  "last_node_id": 9,
+  "last_link_id": 13,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        30,
+        70
+      ],
+      "size": [
+        370,
+        96
+      ],
+      "order": 0,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "UNETLoader",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "unet_name",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "moss/kromoss_int8_convrot_OPD-priming.safetensors",
+        "default"
+      ],
+      "widgets_values_named": {
+        "unet_name": "moss/kromoss_int8_convrot_OPD-priming.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    {
+      "id": 2,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        30,
+        245
+      ],
+      "size": [
+        370,
+        112
+      ],
+      "order": 3,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        },
+        {
+          "localized_name": "lora_name",
+          "name": "lora_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "strength_model",
+          "name": "strength_model",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "widgets_values": [
+        "moss/utility/8-steps-dmd-lora.safetensors",
+        0.7
+      ],
+      "widgets_values_named": {
+        "lora_name": "moss/utility/8-steps-dmd-lora.safetensors",
+        "strength_model": 0.7
+      }
+    },
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [
+        30,
+        440
+      ],
+      "size": [
+        370,
+        112
+      ],
+      "order": 1,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "CLIPLoader",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "clip_name",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "device",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "widgets_values": [
+        "qwen3.5_9b_int8_convrot.safetensors",
+        "moss_image",
+        "default"
+      ],
+      "widgets_values_named": {
+        "clip_name": "qwen3.5_9b_int8_convrot.safetensors",
+        "type": "moss_image",
+        "device": "default"
+      }
+    },
+    {
+      "id": 4,
+      "type": "MOSSImageComposition",
+      "pos": [
+        433.63264756892204,
+        70
+      ],
+      "size": [
+        1421.4211876397617,
+        1602.439899707149
+      ],
+      "order": 4,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "MOSSImageComposition"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "localized_name": "composition",
+          "name": "composition",
+          "type": "STRING",
+          "widget": {
+            "name": "composition"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "reference_image",
+          "name": "reference_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            6
+          ]
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "links": [
+            7
+          ]
+        },
+        {
+          "localized_name": "negative",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "links": [
+            8
+          ]
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "links": [
+            4
+          ]
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "links": [
+            5
+          ]
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "{\"version\":1,\"width\":1248,\"height\":832,\"summary\":{\"caption\":\"Two friends chatting on a park bench on a sunny afternoon.\",\"negative\":\"\",\"meta\":[],\"canvas\":\"single\",\"palette\":[],\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}},\"regions\":[{\"id\":\"character-a\",\"name\":\"Character A\",\"label\":\"character\",\"box\":[0.09,0.16,0.48,0.88],\"color\":\"#5dc5bd\",\"enabled\":true,\"locked\":false,\"caption\":\"A person wearing a yellow jacket, seated on the left.\",\"negative\":\"\",\"text\":\"\",\"tags\":[],\"palette\":[],\"presets\":{\"framing\":\"\",\"angle\":\"\",\"focus\":\"\",\"lens\":\"\"},\"lettering\":{\"usage\":\"\",\"shape\":\"\",\"structure\":\"\",\"font\":\"\",\"weight\":\"\",\"size\":\"\",\"color\":\"\",\"outline\":\"\",\"shadow\":\"\",\"direction\":\"\",\"bubble_fill\":\"\",\"bubble_border\":\"\",\"border_weight\":\"\",\"tail\":\"\",\"surface\":\"\"},\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}},{\"id\":\"character-b\",\"name\":\"Character B\",\"label\":\"character\",\"box\":[0.52,0.16,0.91,0.88],\"color\":\"#f39b75\",\"enabled\":true,\"locked\":false,\"caption\":\"A person wearing a blue sweater, seated on the right.\",\"negative\":\"\",\"text\":\"\",\"tags\":[],\"palette\":[],\"presets\":{\"framing\":\"\",\"angle\":\"\",\"focus\":\"\",\"lens\":\"\"},\"lettering\":{\"usage\":\"\",\"shape\":\"\",\"structure\":\"\",\"font\":\"\",\"weight\":\"\",\"size\":\"\",\"color\":\"\",\"outline\":\"\",\"shadow\":\"\",\"direction\":\"\",\"bubble_fill\":\"\",\"bubble_border\":\"\",\"border_weight\":\"\",\"tail\":\"\",\"surface\":\"\"},\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}}],\"settings\":{\"output_mode\":\"auto\",\"auto_position\":false,\"snap\":true,\"grid\":16,\"feather\":0.05,\"underlay_opacity\":0.65,\"show_grid\":false,\"show_guides\":true,\"guide_columns\":3,\"guide_rows\":3,\"target_mp\":1.04,\"target_ratio\":\"3:2\",\"snapref_max_pixels\":524288,\"snapref_token_budget\":0,\"snapref_auto_fit\":false}}"
+      ],
+      "widgets_values_named": {
+        "composition": "{\"version\":1,\"width\":1248,\"height\":832,\"summary\":{\"caption\":\"Two friends chatting on a park bench on a sunny afternoon.\",\"negative\":\"\",\"meta\":[],\"canvas\":\"single\",\"palette\":[],\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}},\"regions\":[{\"id\":\"character-a\",\"name\":\"Character A\",\"label\":\"character\",\"box\":[0.09,0.16,0.48,0.88],\"color\":\"#5dc5bd\",\"enabled\":true,\"locked\":false,\"caption\":\"A person wearing a yellow jacket, seated on the left.\",\"negative\":\"\",\"text\":\"\",\"tags\":[],\"palette\":[],\"presets\":{\"framing\":\"\",\"angle\":\"\",\"focus\":\"\",\"lens\":\"\"},\"lettering\":{\"usage\":\"\",\"shape\":\"\",\"structure\":\"\",\"font\":\"\",\"weight\":\"\",\"size\":\"\",\"color\":\"\",\"outline\":\"\",\"shadow\":\"\",\"direction\":\"\",\"bubble_fill\":\"\",\"bubble_border\":\"\",\"border_weight\":\"\",\"tail\":\"\",\"surface\":\"\"},\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}},{\"id\":\"character-b\",\"name\":\"Character B\",\"label\":\"character\",\"box\":[0.52,0.16,0.91,0.88],\"color\":\"#f39b75\",\"enabled\":true,\"locked\":false,\"caption\":\"A person wearing a blue sweater, seated on the right.\",\"negative\":\"\",\"text\":\"\",\"tags\":[],\"palette\":[],\"presets\":{\"framing\":\"\",\"angle\":\"\",\"focus\":\"\",\"lens\":\"\"},\"lettering\":{\"usage\":\"\",\"shape\":\"\",\"structure\":\"\",\"font\":\"\",\"weight\":\"\",\"size\":\"\",\"color\":\"\",\"outline\":\"\",\"shadow\":\"\",\"direction\":\"\",\"bubble_fill\":\"\",\"bubble_border\":\"\",\"border_weight\":\"\",\"tail\":\"\",\"surface\":\"\"},\"loras\":[],\"embeddings\":[],\"snapref\":{\"enabled\":false,\"adapter\":\"\",\"mode\":\"Auto\",\"background\":\"auto\",\"multi_character\":false,\"images\":[],\"strength\":1.0,\"fidelity\":1.0,\"character_strength\":1.0,\"style_strength\":1.0}}],\"settings\":{\"output_mode\":\"auto\",\"auto_position\":false,\"snap\":true,\"grid\":16,\"feather\":0.05,\"underlay_opacity\":0.65,\"show_grid\":false,\"show_guides\":true,\"guide_columns\":3,\"guide_rows\":3,\"target_mp\":1.04,\"target_ratio\":\"3:2\",\"snapref_max_pixels\":524288,\"snapref_token_budget\":0,\"snapref_auto_fit\":false}}"
+      }
+    },
+    {
+      "id": 5,
+      "type": "EmptyFlux2LatentImage",
+      "pos": [
+        1891.1864551297865,
+        635.0300030351044
+      ],
+      "size": [
+        320,
+        120
+      ],
+      "order": 5,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "EmptyFlux2LatentImage",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 4
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 5
+        },
+        {
+          "localized_name": "batch_size",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        1248,
+        832,
+        1
+      ],
+      "widgets_values_named": {
+        "width": 1248,
+        "height": 832,
+        "batch_size": 1
+      }
+    },
+    {
+      "id": 6,
+      "type": "KSampler",
+      "pos": [
+        1891.186460274599,
+        69.99999999297208
+      ],
+      "size": [
+        320,
+        315
+      ],
+      "order": 6,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "KSampler",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 6
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 7
+        },
+        {
+          "localized_name": "negative",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 8
+        },
+        {
+          "localized_name": "latent_image",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 9
+        },
+        {
+          "localized_name": "denoise",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "widgets_values": [
+        0,
+        "randomize",
+        8,
+        1.7,
+        "euler",
+        "simple",
+        1
+      ],
+      "widgets_values_named": {
+        "seed": 0,
+        "control_after_generate": "randomize",
+        "steps": 8,
+        "cfg": 1.7,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    {
+      "id": 7,
+      "type": "VAELoader",
+      "pos": [
+        29.999999847793674,
+        635.0300251659446
+      ],
+      "size": [
+        369.99973449827314,
+        80.00000000000003
+      ],
+      "order": 2,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "VAELoader",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "vae_name",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            11,
+            13
+          ]
+        }
+      ],
+      "widgets_values": [
+        "flux2-vae_small.safetensors"
+      ],
+      "widgets_values_named": {
+        "vae_name": "flux2-vae_small.safetensors"
+      }
+    },
+    {
+      "id": 8,
+      "type": "VAEDecode",
+      "pos": [
+        2242.308725445866,
+        -57.36624108498683
+      ],
+      "size": [
+        220,
+        80
+      ],
+      "order": 7,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "VAEDecode",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "samples",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 10
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "widgets_values": []
+    },
+    {
+      "id": 9,
+      "type": "SaveImage",
+      "pos": [
+        2242.308811728748,
+        69.99999060402185
+      ],
+      "size": [
+        750.579010649672,
+        931.7163510041696
+      ],
+      "order": 8,
+      "mode": 0,
+      "flags": {},
+      "properties": {
+        "Node name for S&R": "SaveImage",
+        "cnr_id": "comfy-core"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 12
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "widgets_values": [
+        "MOSS_Composition"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "MOSS_Composition"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      4,
+      3,
+      5,
+      0,
+      "INT"
+    ],
+    [
+      5,
+      4,
+      4,
+      5,
+      1,
+      "INT"
+    ],
+    [
+      6,
+      4,
+      0,
+      6,
+      0,
+      "MODEL"
+    ],
+    [
+      7,
+      4,
+      1,
+      6,
+      6,
+      "CONDITIONING"
+    ],
+    [
+      8,
+      4,
+      2,
+      6,
+      7,
+      "CONDITIONING"
+    ],
+    [
+      9,
+      5,
+      0,
+      6,
+      8,
+      "LATENT"
+    ],
+    [
+      10,
+      6,
+      0,
+      8,
+      0,
+      "LATENT"
+    ],
+    [
+      11,
+      7,
+      0,
+      8,
+      1,
+      "VAE"
+    ],
+    [
+      12,
+      8,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      7,
+      0,
+      4,
+      4,
+      "VAE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}
