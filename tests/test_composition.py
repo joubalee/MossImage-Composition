@@ -83,6 +83,22 @@ class CompilerTests(unittest.TestCase):
         compile_state(s)
         self.assertEqual(s,original)
 
+    def test_golden_guide_is_visual_only_and_roundtrips(self):
+        s=default_state()
+        s["summary"]["caption"]="A quiet park"
+        baseline=compile_state(s)
+        s["settings"].update(show_guides=False, show_golden=True, golden_angle=125,
+                             golden_flip_x=True, golden_flip_y=True, golden_scale=1.25,
+                             golden_opacity=.55, golden_x=.2, golden_y=.8, golden_rectangles=False)
+        compiled=compile_state(s)
+        self.assertEqual(compiled["prompt"],baseline["prompt"])
+        self.assertEqual(compiled["native_json"],baseline["native_json"])
+        self.assertEqual(compiled["state"]["settings"],s["settings"])
+        self.assertFalse(parse_state({"version":1,"regions":[]})["settings"]["show_golden"])
+        for key,val in (("golden_angle",361),("golden_scale",0),("golden_x",1.1),("golden_opacity",.01),("golden_flip_x",1)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                parse_state({"version":1,"settings":{key:val}})
+
     def test_rounding(self):
         self.assertEqual(centered_box([1/3,1/3,2/3,2/3], 48, 48),[-8,-8,8,8])
 

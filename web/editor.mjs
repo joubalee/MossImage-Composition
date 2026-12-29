@@ -1,6 +1,7 @@
 import {defaultState,readState,newRegion,clone,uid,point,boxFromPoints,moveGroup,moveBox,resizeBox,alignRegions,
         setTargetResolution,setExactDimensions,guidePositions,RATIOS,MAX_CANVAS_MP,DEFAULT_REFERENCE_PIXELS,duplicate,parseList,History,clamp,activeAdapters} from "./state.mjs";
 import { fitCanvasSize } from "./layout.mjs";
+import { defaultGoldenGuide, GOLDEN_GEOMETRY, goldenTransform } from "./guides.mjs";
 
 const MODES = [["auto","Auto · native JSON with regions"],["layout_json","Native layout JSON"],["caption","Prose caption"],["hybrid","Hybrid · prose + layout"]];
 const LABELS = [["character","Character"],["object","Object / background"],["text","Text"]];
@@ -24,6 +25,8 @@ const TEMPLATE_KEY = "moss-composition.templates.v1";
 const el = (tag, cls, text) => {
   const e = document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=text; return e;
 };
+const svgEl = (tag, attrs={}) => {const e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs))e.setAttribute(key,String(value));return e};
 const row = (...children) => {const e=el("div","mc-row"); e.append(...children); return e};
 const spacer = () => el("div","mc-grow");
 const btn = (text, fn, title=text, kind="") => {const e=el("button",kind,text);e.type="button";e.title=title;e.addEventListener("click",fn);return e};
@@ -56,7 +59,13 @@ export class CompositionEditor {
     this.canvas.addEventListener("beforeinput",e=>e.preventDefault());
     this.canvas.addEventListener("paste",e=>e.preventDefault());
     this.ref=el("img","mc-ref");this.ref.alt="";this.ref.draggable=false;
-    this.grid=el("div","mc-grid");this.guides=el("div","mc-guides");this.guides.setAttribute("aria-hidden","true");this.boxes=el("div","mc-boxes");this.canvas.append(this.ref,this.grid,this.guides,this.boxes);
+    this.grid=el("div","mc-grid");this.guides=el("div","mc-guides");this.guides.setAttribute("aria-hidden","true");this.golden=svgEl("svg",{class:"mc-golden-guide","aria-hidden":"true",preserveAspectRatio:"xMidYMid meet"});
+    this.goldenGroup=svgEl("g");
+    this.goldenSquares=svgEl("g",{class:"mc-golden-squares"});
+    this.goldenSquares.append(...GOLDEN_GEOMETRY.squares.map(square=>svgEl("rect",square)));
+    this.goldenGroup.append(this.goldenSquares,svgEl("path",{d:GOLDEN_GEOMETRY.path,class:"mc-golden-spiral"}));
+    this.golden.append(this.goldenGroup);
+    this.boxes=el("div","mc-boxes");this.canvas.append(this.ref,this.grid,this.guides,this.golden,this.boxes);
     this.board.append(this.canvas);this.layers=el("div","mc-layers");
     this.workspace.append(this.tools,this.board,this.layers);
     this.inspector=el("div","mc-inspector");this.tabs=el("div","mc-tabs");this.panel=el("div","mc-panel");
@@ -168,7 +177,14 @@ export class CompositionEditor {
     const lines=[];
     for(const x of guidePositions(s.settings.guide_columns)){const l=el("span","mc-guide vertical");l.style.left=x*100+"%";lines.push(l)}
     for(const y of guidePositions(s.settings.guide_rows)){const l=el("span","mc-guide horizontal");l.style.top=y*100+"%";lines.push(l)}
-    this.guides.replaceChildren(...lines)
+    this.guides.replaceChildren(...lines);
+    this.golden.style.display=s.settings.show_golden?"block":"none";
+    if(s.settings.show_golden){
+      this.golden.setAttribute("viewBox","0 0 "+s.width+" "+s.height);
+      this.goldenGroup.setAttribute("transform",goldenTransform(s.width,s.height,s.settings).transform);
+      this.golden.style.opacity=s.settings.golden_opacity;
+      this.goldenSquares.style.display=s.settings.golden_rectangles?"":"none";
+    }
   }
   renderCanvas(){
     if(this.destroyed)return;this.canvas.classList.toggle("drawing",this.draw);this.ref.style.opacity=this.state.settings.underlay_opacity;
@@ -405,6 +421,40 @@ export class CompositionEditor {
     const count=s.enabled?s.images.filter(i=>i.file&&i.weight>0).length:0;
     return this.detail(key,label+" ("+count+" active)",list);
   }
+  compositionGuides(k){
+    // Keep the independent grid and spiral controls together; no settings
+    // modify geometry, snapping, or the compiled prompt.
+    const numeric=(label,key,min,max,step,mult=1)=>{
+      const control=num(Number((k[key]*mult).toFixed(4)),min,max,step);
+      control.addEventListener("change",()=>{
+        const v=Number(control.value);
+        if(control.value.trim()!==""&&Number.isFinite(v)){
+          this.commit(()=>k[key]=clamp(v,min,max)/mult,false);
+          this.renderGrid();this.updateHistoryButtons();
+        }
+        // Keep spinner focus while adjusting the overlay.
+        control.value=Number((k[key]*mult).toFixed(4));
+      });
+      return field(label,control);
+    };
+    const controls=[
+      check("Show composition grid",k.show_guides,v=>this.commit(()=>k.show_guides=v)),
+      row(field("Columns",this.change(num(k.guide_columns,1,16,1),v=>k.guide_columns=clamp(Math.round(Number(v)||1),1,16))),
+          field("Rows",this.change(num(k.guide_rows,1,16,1),v=>k.guide_rows=clamp(Math.round(Number(v)||1),1,16)))),
+      el("p","mc-hint","Independent of pixel snapping. 3 × 3 is the rule of thirds."),
+      check("Show golden ratio spiral",k.show_golden,v=>this.commit(()=>k.show_golden=v))
+    ];
+    if(k.show_golden)controls.push(
+      row(numeric("Rotation (°)","golden_angle",0,360,15),numeric("Scale (%)","golden_scale",25,200,5,100)),
+      row(check("Flip horizontal",k.golden_flip_x,v=>this.commit(()=>k.golden_flip_x=v)),
+          check("Flip vertical",k.golden_flip_y,v=>this.commit(()=>k.golden_flip_y=v))),
+      row(numeric("Center X (%)","golden_x",0,100,5,100),numeric("Center Y (%)","golden_y",0,100,5,100)),
+      numeric("Opacity (%)","golden_opacity",10,100,5,100),
+      check("Show construction squares",k.golden_rectangles,v=>this.commit(()=>k.golden_rectangles=v)),
+      btn("Reset golden guide",()=>this.commit(()=>Object.assign(k,defaultGoldenGuide(),{show_golden:true})))
+    );
+    return this.detail("guides","Composition guides",...controls);
+  }
   renderAdvanced(){
     const s=this.state,k=s.settings,w=num(s.width,16,16384,16),h=num(s.height,16,16384,16);
     const size=()=>{if(!Number.isFinite(Number(w.value))||!Number.isFinite(Number(h.value)))return;this.commit(()=>{setExactDimensions(s,w.value,h.value)})};w.onchange=h.onchange=size;
@@ -415,10 +465,7 @@ export class CompositionEditor {
       field("Regional adapter edge feather",this.change(num(k.feather,0,.5,.01),v=>k.feather=clamp(Number(v),0,.5)),"Fraction of canvas per edge, limited to half the region size."),
       field("Snap grid (pixels)",this.change(num(k.grid,1,256,1),v=>k.grid=clamp(Number(v),1,256))),
       row(check("Snap to grid",k.snap,v=>this.commit(()=>k.snap=v)),check("Show pixel grid",k.show_grid,v=>this.commit(()=>k.show_grid=v))),
-      this.detail("guides","Composition guides",check("Show guides",k.show_guides,v=>this.commit(()=>k.show_guides=v)),
-        row(field("Columns",this.change(num(k.guide_columns,1,16,1),v=>k.guide_columns=clamp(Math.round(Number(v)||1),1,16))),
-            field("Rows",this.change(num(k.guide_rows,1,16,1),v=>k.guide_rows=clamp(Math.round(Number(v)||1),1,16)))),
-        el("p","mc-hint","Independent of pixel snapping. 3 × 3 is the rule of thirds.")),
+      this.compositionGuides(k),
       this.detail("snapref_limits","SnapRef settings",
         ...(this.lastSnaprefStats?[el("p","mc-hint","Last encoding: "+this.lastSnaprefStats.tokens.toLocaleString()+" retained tokens across "+this.lastSnaprefStats.streams+" streams"+(this.lastSnaprefStats.budget?" / "+this.lastSnaprefStats.budget.toLocaleString()+" budget":""))]:[]),
         field("Max pixels per reference",this.change(num(k.snapref_max_pixels,0,268435456,65536),v=>{if(v.trim()!==""&&Number.isFinite(Number(v)))k.snapref_max_pixels=clamp(Math.round(Number(v)),0,268435456)}),

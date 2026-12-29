@@ -3,7 +3,7 @@
   "width": 1248,
   "height": 832,
   "summary": {
-    "caption": "Two friends chatting on a park bench on a sunny afternoon.",
+    "caption": "Two anthropomorphic friends share a lively conversation on a wooden park bench on a sunny afternoon, with leafy trees and dappled sunlight.",
     "negative": "",
     "meta": [],
     "canvas": "single",
@@ -26,7 +26,7 @@
   "regions": [
     {
       "id": "character-a",
-      "name": "Character A",
+      "name": "Dog man",
       "label": "character",
       "box": [
         0.09,
@@ -37,7 +37,7 @@
       "color": "#5dc5bd",
       "enabled": true,
       "locked": false,
-      "caption": "A person wearing a yellow jacket, seated on the left.",
+      "caption": "An adult anthropomorphic dog man with warm russet-brown fur, a cream muzzle and chest, and dark floppy ears. He wears a yellow jacket, leans forward with a broad, cheerful grin, and gestures with one open hand as he tells a story.",
       "negative": "",
       "text": "",
       "tags": [],
@@ -82,7 +82,7 @@
     },
     {
       "id": "character-b",
-      "name": "Character B",
+      "name": "Cat woman",
       "label": "character",
       "box": [
         0.52,
@@ -93,7 +93,7 @@
       "color": "#f39b75",
       "enabled": true,
       "locked": false,
-      "caption": "A person wearing a blue sweater, seated on the right.",
+      "caption": "An adult anthropomorphic cat woman with slate-gray fur, white cheeks and chest, amber eyes, and a striped tail curled beside her. Wearing a teal sweater, she sits cross-legged, tilts her head with an amused smile, and raises one eyebrow while listening.",
       "negative": "",
       "text": "",
       "tags": [],
@@ -148,6 +148,15 @@
     "show_guides": true,
     "guide_columns": 3,
     "guide_rows": 3,
+    "show_golden": false,
+    "golden_angle": 0,
+    "golden_flip_x": false,
+    "golden_flip_y": false,
+    "golden_scale": 1,
+    "golden_opacity": 0.75,
+    "golden_x": 0.5,
+    "golden_y": 0.5,
+    "golden_rectangles": true,
     "target_mp": 1.04,
     "target_ratio": "3:2",
     "snapref_max_pixels": 524288,

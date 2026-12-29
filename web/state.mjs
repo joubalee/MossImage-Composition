@@ -1,3 +1,4 @@
+import {defaultGoldenGuide} from "./guides.mjs";
 export const colors = ["#5dc5bd", "#f39b75", "#8babf5", "#d2a5f0", "#e7ce67", "#8ed39a", "#e688b1", "#a8b5cd"];
 export const clone = value => JSON.parse(JSON.stringify(value));
 export const clamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
@@ -14,7 +15,7 @@ const targetForDimensions=(w,h)=>Math.min(MAX_CANVAS_MP,Number(actualMP(w,h).toF
 export const defaultState = () => ({
   version: 1, width: 1024, height: 1024,
   summary: {caption: "", negative: "", meta: [], canvas: "single", palette: [], loras: [], embeddings: [], snapref: defaultSnapref()},
-  regions: [], settings: {output_mode: "auto", auto_position: false, snap: true, grid: 16, feather: .05, underlay_opacity: .65, show_grid: false, show_guides:true, guide_columns:3, guide_rows:3, target_mp:1.05, target_ratio:"1:1", snapref_max_pixels:DEFAULT_REFERENCE_PIXELS, snapref_token_budget:0, snapref_auto_fit:false}
+  regions: [], settings: {output_mode: "auto", auto_position: false, snap: true, grid: 16, feather: .05, underlay_opacity: .65, show_grid: false, show_guides:true, guide_columns:3, guide_rows:3, ...defaultGoldenGuide(), target_mp:1.05, target_ratio:"1:1", snapref_max_pixels:DEFAULT_REFERENCE_PIXELS, snapref_token_budget:0, snapref_auto_fit:false}
 });
 export function newRegion(state, box = [.2, .2, .8, .8], label = "character") {
   const n = state.regions.length;

@@ -37,12 +37,16 @@
 .moss-composition .mc-board{flex:1 1 0;min-height:0;min-width:0;contain:size layout;position:relative;display:flex;align-items:center;justify-content:center;padding:15px;overflow:hidden;background:radial-gradient(#37414a 1px,transparent 1px) 0 0/16px 16px,#13171c}
 .moss-composition .mc-canvas{position:relative;background:#252c35;box-shadow:0 0 0 1px #52616e,0 4px 14px #0008;overflow:hidden;touch-action:none;flex:none;max-width:100%;max-height:100%;cursor:default;caret-color:transparent}
 .moss-composition .mc-canvas.drawing{cursor:crosshair}
-.moss-composition .mc-ref,.moss-composition .mc-grid,.moss-composition .mc-guides,.moss-composition .mc-boxes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.moss-composition .mc-ref,.moss-composition .mc-grid,.moss-composition .mc-guides,.moss-composition .mc-golden-guide,.moss-composition .mc-boxes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .moss-composition .mc-ref{object-fit:contain;display:none}
 .moss-composition .mc-grid{opacity:.35}
 .moss-composition .mc-guide{position:absolute;pointer-events:none;box-shadow:0 0 1px #101820;}
 .moss-composition .mc-guide.vertical{top:0;bottom:0;width:0;border-left:1px dashed #e6edf075;}
 .moss-composition .mc-guide.horizontal{left:0;right:0;height:0;border-top:1px dashed #e6edf075;}
+.moss-composition .mc-golden-guide{display:none;overflow:hidden;pointer-events:none}
+.moss-composition .mc-golden-guide *{pointer-events:none;fill:none;vector-effect:non-scaling-stroke}
+.moss-composition .mc-golden-squares rect{stroke:#efca7ba0;stroke-width:1;stroke-dasharray:3 3}
+.moss-composition .mc-golden-spiral{stroke:#ffd275;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 0 1px #171b20)}
 .moss-composition .mc-box{position:absolute;border:1.5px solid var(--region);background:color-mix(in srgb,var(--region) 15%,transparent);pointer-events:auto;cursor:move}
 .moss-composition .mc-box.selected{border-width:2px;box-shadow:0 0 0 1px #fff8}
 .moss-composition .mc-box.disabled{border-style:dashed;background:transparent;opacity:.4}

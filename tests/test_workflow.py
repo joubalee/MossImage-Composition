@@ -44,6 +44,8 @@ class WorkflowTests(unittest.TestCase):
         compiled = compile_state(comp["widgets_values"][0])
         self.assertEqual(compiled["mode"], "layout_json")
         self.assertEqual(len(compiled["state"]["regions"]),2)
+        self.assertIn("anthropomorphic dog man",compiled["state"]["regions"][0]["caption"])
+        self.assertIn("anthropomorphic cat woman",compiled["state"]["regions"][1]["caption"])
         self.assertEqual(compiled["state"],json.loads((ROOT/"examples/park_bench.json").read_text()))
         for r in compiled["state"]["regions"]:
             self.assertEqual(r["label"],"character")

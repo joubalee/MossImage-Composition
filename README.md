@@ -12,7 +12,7 @@ Use a recent ComfyUI version with native MOSS-Image support (0.43.0 or newer for
 
 ## Quick start
 
-Open [the example workflow](workflows/MOSS_Composition_Kromoss.json) in ComfyUI. It contains two editable character boxes in a simple park scene. Select the appropriate model, MOSS Qwen text encoder and FLUX.2 VAE for your installation.
+Open [the example workflow](workflows/MOSS_Composition_Kromoss.json) in ComfyUI. It contains a lively park-bench conversation between an anthropomorphic dog man and cat woman, with two unlocked character boxes. Select the appropriate model, MOSS Qwen text encoder and FLUX.2 VAE for your installation.
 
 The example uses an 8-step DMD LoRA with Kromoss, Euler, simple scheduling and CFG 1.7. Select the matching LoRA or remove/bypass its loader if you do not use DMD; use sampling settings appropriate to your model.
 
@@ -38,7 +38,7 @@ The optional `reference_image` input and **Reference** button are visual canvas 
 Choose a target aspect ratio and megapixels; dimensions are rounded to multiples of 16 while the target stays unchanged. Resize the node in both directions. The canvas and inspector fit the available space.
 
 - **Draw region** creates a box. Drag it or its corners to move or resize. Layer controls enable, lock, duplicate, delete and reorder boxes.
-- Shift-click for multiple selection; align/distribute in the inspector. Alt temporarily inverts pixel snapping. The default 3×3 composition guides are independent of the snap grid and configurable in Advanced.
+- Shift-click for multiple selection; align/distribute in the inspector. Alt temporarily inverts pixel snapping. The default 3×3 composition grid is independent of pixel snapping. Advanced → Composition guides also offers an independently toggleable golden-ratio spiral, with rotation, flips, scale, placement, opacity and optional construction squares. Both are visual aids only.
 - Ctrl/Cmd+C, V, D, Z copy, paste, duplicate and undo; Ctrl/Cmd+Shift+Z redoes. Arrow keys nudge, Shift+arrow nudges 16 pixels.
 - Save templates under Region → Geometry & templates. Export/import templates in Advanced, or use the footer to export/import the entire composition. Try [the example scene](examples/park_bench.json).
 
