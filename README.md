@@ -4,7 +4,13 @@ A visual prompting suite for **MOSS-Image and Kromoss in ComfyUI**. Build a scen
 
 ## Installation
 
-1. Download or clone this repository into `ComfyUI/custom_nodes/MossImage-Composition`.
+1. Open a terminal in `ComfyUI/custom_nodes` and clone the repository:
+
+   ```bash
+   git clone https://github.com/joubalee/MossImage-Composition.git
+   ```
+
+   Alternatively, download and extract the repository into `ComfyUI/custom_nodes/MossImage-Composition`.
 2. Restart ComfyUI and refresh the browser.
 3. Add **MOSS Image Composition** from `conditioning/MOSS`.
 

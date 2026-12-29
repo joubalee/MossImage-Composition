@@ -7,6 +7,10 @@ readme = "README.md"
 license = {file = "LICENSE"}
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/joubalee/MossImage-Composition"
+Issues = "https://github.com/joubalee/MossImage-Composition/issues"
+
 [tool.comfy]
 DisplayName = "MOSS Image Composition"
 includes = ["web", "workflows", "examples", "LICENSE-regional-lora", "LICENSE-snapref", "NOTICE.md", "snapref_core"]
