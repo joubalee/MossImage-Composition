@@ -62,7 +62,7 @@ Add LoRAs in Scene or in a region's LoRAs panel; models come from `models/loras`
 
 Add entries from `models/embeddings` or `models/artist_embeddings`. Supported learned prefix tables contain 4096-dimensional Qwen hidden-state vectors in safetensors, with embedded vocabulary or a supported JSON sidecar. Search the vocabulary and select concepts (e.g. `@artist_a, @character_b:0.8`); standalone vectors use an empty concept field.
 
-Global prefixes are visible throughout the scene; regional prefixes are isolated in text/image attention by box ownership. There is a shared 128-prefix-token limit. Connect both Composition's model and positive outputs to the same sampler. Regional prefix attention does not support cropped/masked positive conditioning or seamless tiling.
+Global prefixes are visible throughout the scene and use native MOSS conditioning when no regional embeddings are active. Regional prefixes are isolated in text/image attention by box ownership. There is a shared 128-prefix-token limit. Connect both Composition's model and positive outputs to the same sampler. Regional prefix attention does not support cropped/masked positive conditioning or seamless tiling.
 
 ### SnapRef
 
@@ -89,7 +89,11 @@ Global SnapRef and regional reads stack; the topmost active regional reference w
 
 ### Regional negatives
 
-Regional negatives use separate full-canvas CFG predictions, blended by disjoint BBOX masks; topmost negative-bearing regions win overlaps. They require CFG above 1 and can add sampling cost. Negative prompt effectiveness depends on the model, and can be weak even at high CFG.
+Regional negatives use separate full-canvas CFG predictions, blended by disjoint BBOX masks; topmost negative-bearing regions win overlaps. Identical negative prompts share one prediction. They require CFG above 1 and distinct prompts can add sampling cost. Negative prompt effectiveness depends on the model, and can be weak even at high CFG.
+
+### Performance
+
+No particular attention backend is required. Scene-only embeddings preserve the model's native attention implementation. Regional embeddings retain exact spatial key isolation, and small regional LoRAs process only their nonzero-weight image tokens. For a speed comparison, keep resolution, seed, sampler, CFG and adapters identical; compare warmed-up sampling times rather than the first model load. Distinct regional negatives and large SnapRef banks can still be expensive.
 
 ## Development and credits
 

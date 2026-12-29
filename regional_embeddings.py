@@ -1,4 +1,7 @@
 """Kromoss prefix tokens with spatially restricted MOSS joint attention."""
+import math
+from functools import partial
+
 from .composition import active_regions, active_adapters
 
 import torch
@@ -84,25 +87,39 @@ class RegionalAttention:
         text_only = not joint
         plan_key = (text_only, q.shape[1], k.shape[1], q.device)
         if plan_key not in self.plans:
-            self.plans[plan_key] = attention_groups(self.regions, self.height, self.width, self.text_len,
-                                                     q.shape[1], k.shape[1], q.device, text_only, self.global_count)
-        if mask is None:
-            bias = q.new_zeros((1, 1, 1, k.shape[1]))
-        else:
+            groups = attention_groups(self.regions, self.height, self.width, self.text_len,
+                                      q.shape[1], k.shape[1], q.device, text_only, self.global_count)
+            # Compact key indices are computed once, not in each transformer block.
+            self.plans[plan_key] = [(indices, allowed, torch.where(allowed)[0])
+                                    for indices, allowed in groups]
+        if mask is not None:
             if mask.ndim != 4 or mask.shape[-2:] != (1, k.shape[1]):
                 raise ValueError("Regional embeddings require MOSS's key-only context attention bias")
             bias = mask.to(device=q.device, dtype=q.dtype)
         result = torch.empty_like(q)
-        # One group-dependent key bias, shared by its image/text queries. Avoid
-        # allocating a dense sequence-by-sequence attention mask.
-        for indices, allowed in self.plans[plan_key]:
-            local_bias = bias.masked_fill(~allowed[None, None, None, :], float("-inf"))
-            value = attention_pytorch(q.index_select(1, indices), k, v, heads, mask=local_bias, **kwargs)
+        for indices, allowed, keys in self.plans[plan_key]:
+            queries = q if indices.numel() == q.shape[1] else q.index_select(1, indices)
+            if mask is None:
+                # Removing forbidden keys is mathematically identical to giving
+                # them -inf logits. No additive mask is needed; SDPA can use its
+                # fast unmasked kernels. Keep all permissible image/text/ref keys.
+                if keys.numel() == k.shape[1]:
+                    value = attention_pytorch(queries, k, v, heads, **kwargs)
+                else:
+                    value = attention_pytorch(queries, k.index_select(1, keys),
+                                              v.index_select(1, keys), heads, **kwargs)
+            else:
+                # Non-unit embedding weights (or upstream text biases) still
+                # need the original additive logits. Do not quantize or drop them.
+                local_bias = bias.masked_fill(~allowed[None, None, None, :], float("-inf"))
+                value = attention_pytorch(queries, k, v, heads, mask=local_bias, **kwargs)
+            if indices.numel() == q.shape[1]:
+                return value
             result.index_copy_(1, indices, value)
         return result
 
 
-def regional_forward(executor, x, timestep, context, transformer_options=None, **kwargs):
+def regional_forward(executor, x, timestep, context, transformer_options=None, *, _cache=None, **kwargs):
     payload = kwargs.pop(KEY, None)
     options = transformer_options or {}
     if payload is None:
@@ -121,19 +138,34 @@ def regional_forward(executor, x, timestep, context, transformer_options=None, *
     # Delay prefix insertion until the matching model wrapper runs. Accidentally
     # wiring only the conditioning output can never turn these into global tokens.
     batch, seq, _ = context.shape
-    prefix_cond = prefix.to(device=context.device, dtype=context.dtype)[None].expand(batch, -1, -1)
+    cache = {} if _cache is None else _cache
+    prefix_key = (context.device, context.dtype)
+    if cache.get("prefix_source") is not prefix or cache.get("prefix_key") != prefix_key:
+        cache.update(prefix_source=prefix, prefix_key=prefix_key,
+                     prefix=prefix.to(device=context.device, dtype=context.dtype))
+    prefix_cond = cache["prefix"][None].expand(batch, -1, -1)
     bias = kwargs.get("context_attention_bias")
-    if bias is None:
-        bias = context.new_zeros((batch, seq))
-    if bias.ndim != 2 or bias.shape[-1] != seq:
-        raise ValueError("Unexpected MOSS conditioning attention bias")
-    prefix_bias = bias.new_tensor(biases)[None].expand(bias.shape[0], -1)
-    if not torch.isfinite(prefix_bias).all():
-        raise ValueError("Embedding attention bias exceeds the inference dtype")
-    kwargs["context_attention_bias"] = torch.cat((prefix_bias, bias), dim=1)
+    if bias is not None or any(b != 0 for b in biases):
+        if bias is None:
+            bias = context.new_zeros((batch, seq))
+        if bias.ndim != 2 or bias.shape[-1] != seq:
+            raise ValueError("Unexpected MOSS conditioning attention bias")
+        # Validate on the host rather than synchronizing the GPU on every step.
+        limit = torch.finfo(bias.dtype).max
+        if any(not math.isfinite(b) or abs(b) > limit for b in biases):
+            raise ValueError("Embedding attention bias exceeds the inference dtype")
+        prefix_bias = bias.new_tensor(biases)[None].expand(bias.shape[0], -1)
+        kwargs["context_attention_bias"] = torch.cat((prefix_bias, bias), dim=1)
     context = torch.cat((prefix_cond, context), dim=1)
     options = options.copy()
-    options["optimized_attention_override"] = RegionalAttention(regions, x.shape[-2], x.shape[-1], context.shape[1], global_count)
+    if regions:
+        # A model wrapper is reused across denoising steps. Retain only the
+        # current geometry's small index plans, never attention activations.
+        key = (regions, x.shape[-2], x.shape[-1], context.shape[1], global_count, x.device)
+        if cache.get("attention_key") != key:
+            cache.update(attention_key=key,
+                         attention=RegionalAttention(regions, x.shape[-2], x.shape[-1], context.shape[1], global_count))
+        options["optimized_attention_override"] = cache["attention"]
     # The standalone SnapRef reader prepares its keys before prefix insertion.
     # Align both banks to the final text length, if an external reader is active.
     run = options.get("snapref_moss_run")
@@ -161,6 +193,34 @@ def mark_conditioning(positive, prefix, biases, regions, global_count=0):
         model_conds[KEY] = marker
         meta["model_conds"] = model_conds
         out.append([context, meta])
+    return out
+
+
+def prepend_global(positive, prefix, biases):
+    """Global prefixes are ordinary MOSS conditioning, not a model patch."""
+    out = []
+    for context, original in positive:
+        if context.ndim != 3 or context.shape[-1] != DIM:
+            raise ValueError(f"Expected MOSS conditioning [B,L,{DIM}]")
+        batch, seq, _ = context.shape
+        meta = original.copy()
+        tokens = prefix.to(device=context.device, dtype=context.dtype)[None].expand(batch, -1, -1)
+        existing_mask = meta.get("attention_mask")
+        if existing_mask is not None:
+            ones = existing_mask.new_ones((existing_mask.shape[0], prefix.shape[0]))
+            meta["attention_mask"] = torch.cat((ones, existing_mask), dim=1)
+        bias = meta.get("context_attention_bias")
+        if bias is not None or any(b != 0 for b in biases):
+            if bias is None:
+                bias = context.new_zeros((batch, seq), dtype=torch.float32)
+            if bias.ndim != 2 or bias.shape[-1] != seq:
+                raise ValueError("Unexpected MOSS conditioning attention bias")
+            limit = torch.finfo(bias.dtype).max
+            if any(not math.isfinite(b) or abs(b) > limit for b in biases):
+                raise ValueError("Embedding attention bias exceeds the inference dtype")
+            pb = bias.new_tensor(biases)[None].expand(bias.shape[0], -1)
+            meta["context_attention_bias"] = torch.cat((pb, bias), dim=1)
+        out.append([torch.cat((tokens, context), dim=1), meta])
     return out
 
 
@@ -192,9 +252,14 @@ def apply_embeddings(model, positive, state):
         else:
             x0, y0, x1, y1 = region["box"]
             regions.append(((y0, x0, y1, x1), count, max(a["strength"] for a in entries)))
-    updated = mark_conditioning(positive, torch.cat(vectors), biases, tuple(regions), global_count)
+    prefix = torch.cat(vectors)
+    if not regions:
+        # No regional keys to isolate. Preserve the user's chosen attention
+        # backend and let ComfyUI handle native conditioning/batching.
+        return model, prepend_global(positive, prefix, biases)
+    updated = mark_conditioning(positive, prefix, biases, tuple(regions), global_count)
     wrapped = model.clone()
     kind = comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL
     wrapped.remove_wrappers_with_key(kind, KEY)
-    wrapped.add_wrapper_with_key(kind, KEY, regional_forward)
+    wrapped.add_wrapper_with_key(kind, KEY, partial(regional_forward, _cache={}))
     return wrapped, updated

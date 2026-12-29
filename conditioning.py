@@ -30,13 +30,16 @@ def encode_negative(clip, state):
         return encode(clip, plan["global"])
     masks = negative_masks(plan, state["width"], state["height"])
     prompts = [plan["global"]] + [r["prompt"] for r in plan["regions"]]
-    output, cache = [], {}
+    output, merged = [], {}
     for prompt, mask in zip(prompts, masks):
         if not mask.any():
             continue  # fully covered region or no background
-        if prompt not in cache:
-            cache[prompt] = encode(clip, prompt)
-        for tensor, metadata in cache[prompt]:
+        # Identical negative prompts produce the same full-canvas CFG
+        # prediction. Their ownership masks are disjoint; union them before
+        # sampling instead of asking ComfyUI to predict the same latent twice.
+        merged[prompt] = merged[prompt] + mask if prompt in merged else mask
+    for prompt, mask in merged.items():
+        for tensor, metadata in encode(clip, prompt):
             output.append([tensor, {**metadata, "mask": mask, "mask_strength": 1.0,
                                     "set_area_to_bounds": False}])
     return output

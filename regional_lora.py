@@ -44,19 +44,50 @@ def box_token_mask(bbox, rows, cols, h, w, feather, device):
     return (ramp(rows, h, y0, y1)[:, None] * ramp(cols, w, x0, x1)[None, :]).flatten()
 
 
-def make_hook(entries, masks, start):
+def token_selections(masks):
+    """Keep feather weights and overlap ownership, but skip zero-weight tokens.
+
+    The gather/scatter overhead can outweigh the savings for large boxes. Keep
+    the original dense path for those, and use compact GEMMs for smaller boxes.
+    """
+    selections = []
+    for mask in masks:
+        indices = torch.where(mask.reshape(-1) != 0)[0]
+        if indices.numel() * 2 <= mask.shape[-2]:
+            selections.append((indices, mask.index_select(-2, indices)))
+        else:
+            selections.append((None, mask))
+    return selections
+
+
+def make_hook(entries, masks, start, selections=None):
     length = masks[0].shape[-2]
+    if selections is None:
+        selections = token_selections(masks)
 
     def hook(module, args, out):
-        # only the masked token span is computed; tokens outside it get no LoRA
+        # Only image tokens are eligible. For compact regions, skip the zero
+        # entries before the adapter matmuls, not just after them.
         x = args[0].narrow(-2, start, length)
         span = out.narrow(-2, start, length)
+        selected_inputs = {}
         for region, adapter, part in entries:
-            delta = adapter.h(x, span) * masks[region]
-            if part is None:
-                span.add_(delta)
+            indices, weights = selections[region]
+            target = span if part is None else span.narrow(-1, part[0], part[1])
+            if indices is None:
+                target.add_(adapter.h(x, span) * weights)
             else:
-                span.narrow(-1, part[0], part[1]).add_(delta)
+                if not indices.numel():
+                    continue
+                if region not in selected_inputs:
+                    selected_inputs[region] = x.index_select(-2, indices)
+                selected_span = span.index_select(-2, indices)
+                delta = adapter.h(selected_inputs[region], selected_span) * weights
+                selected_target = selected_span if part is None else selected_span.narrow(-1, part[0], part[1])
+                selected_target.add_(delta)
+                # Unique indices; copy the updated rows back. This also preserves
+                # dense add_'s mixed-dtype arithmetic without scatter atomics.
+                target.index_copy_(-2, indices, selected_target)
     return hook
 
 
@@ -68,6 +99,8 @@ class RegionalLoRAWrapper:
         self.feather = feather
         self.device = device
         self.dtype = dtype
+        self._mask_key = None
+        self._mask_plan = None
 
     def outer_sample(self, executor, *args, **kwargs):
         # LoRA weights live on the GPU only for one sampling call. Moving them before the sampler loads the model lets
@@ -92,14 +125,23 @@ class RegionalLoRAWrapper:
         return 0, masks.to(dtype).unsqueeze(-1).unsqueeze(1).unbind(0)
 
     def __call__(self, executor, x, timestep, context, *args, **kwargs):
-        start, masks = self.masks(x.shape[-2], x.shape[-1], context.shape[1], x.device, x.dtype)
+        key = (x.shape[-2], x.shape[-1], x.device, x.dtype)
+        if self._mask_key != key:
+            start, masks = self.masks(*key[:2], context.shape[1], x.device, x.dtype)
+            self._mask_plan = (start, masks, token_selections(masks))
+            self._mask_key = key
+        start, masks, selections = self._mask_plan
         dm = executor.class_obj
         handles = []
         forced = []
         try:
             for name, entries in self.targets.items():
+                entries = [entry for entry in entries
+                           if selections[entry[0]][0] is None or selections[entry[0]][0].numel()]
+                if not entries:
+                    continue
                 module = dm.get_submodule(name)
-                handles.append(module.register_forward_hook(make_hook(entries, masks, start)))
+                handles.append(module.register_forward_hook(make_hook(entries, masks, start, selections)))
                 # linear_input_act fuses the input activation into quantized GEMMs without calling the module (MOSS ffn_down on int8)
                 forced.append((module, module.comfy_force_forward))
                 module.comfy_force_forward = True

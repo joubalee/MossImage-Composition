@@ -162,6 +162,30 @@ class SnapRefTests(unittest.TestCase):
             self.assertGreater((after[:,:,:,2:]-out[:,:,:,2:]).abs().max().item(),1e-6)
             self.assertEqual(len(self.rt.STORE.cache),2)
             self.assertEqual([c.f_shift for c in self.rt.STORE.cache],[7,7])
+            # Native scene prefixes already appear in context before SnapRef.
+            # The reference positions and prediction must match the old
+            # delayed-prefix path without a special model wrapper.
+            native=self.emb.prepend_global([[ctx,{}]],prefix[1],prefix[2])[0][0]
+            native_out=dm(x,t,native,{"wrappers":both.wrappers,"cond_or_uncond":[0]})
+            torch.testing.assert_close(native_out,out,rtol=1e-5,atol=1e-6)
+            self.assertEqual([c.f_shift for c in self.rt.STORE.cache],[7,7])
+            self.assertEqual(self.rt.STORE.encodes,previous+2)
+            weighted=((),prefix[1],(.75,-.25),2)
+            delayed=dm(x,t,ctx,{"wrappers":both.wrappers,"cond_or_uncond":[0]},
+                       **{self.emb.KEY:weighted})
+            native,meta=self.emb.prepend_global([[ctx,{}]],prefix[1],weighted[2])[0]
+            direct=dm(x,t,native,{"wrappers":both.wrappers,"cond_or_uncond":[0]},**meta)
+            torch.testing.assert_close(direct,delayed,rtol=1e-5,atol=1e-6)
+            # Regional prefixes still use spatial gating and align cached
+            # reference positions; test both masked and compact SDPA paths.
+            regions=(((0.,0.,1.,.5),2,1.),)
+            for biases in ((0.,0.),(.5,-.5)):
+                mixed=(regions,prefix[1],biases)
+                regional_out=dm(x,t,ctx,{"wrappers":both.wrappers,"cond_or_uncond":[0]},
+                                **{self.emb.KEY:mixed})
+                self.assertTrue(torch.isfinite(regional_out).all())
+                self.assertEqual(regional_out.shape,out.shape)
+                self.assertEqual([c.f_shift for c in self.rt.STORE.cache],[7,7])
             # Fidelity 1: negative row has no read.
             neg = dm(x,t,ctx,{"wrappers":both.wrappers,"cond_or_uncond":[1]})
             stock_neg = dm(x,t,ctx,{"cond_or_uncond":[1]})
